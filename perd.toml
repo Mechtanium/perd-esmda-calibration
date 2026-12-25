@@ -1,0 +1,13 @@
+# PERD's build and Store settings for this workflow.
+# Guide: https://perd.app/docs/workflows/publishing/#compute-class-perdtoml
+
+[compute]
+# small is 2 vCPU and 8 GiB. Measured in the session container, the main operation calibrate takes 0.01 s on the bundled 120 observations with 30 members and 4 iterations (0.26 s for the first call, with the scipy import). Five seeds take 0.3 s, streaming the 120 observations into track takes 0.24 s, and the whole Python process peaks near 80 MB.
+class = "small"
+
+[workflow]
+summary = "Calibrates the transmissivity and storativity of a confined aquifer to pumping test drawdowns with the ensemble smoother with multiple data assimilation of genES-MDA, with a held-out forecast and a Cooper-Jacob benchmark."
+tags = ["calibration", "inverse-problem", "es-mda", "data-assimilation", "pumping-test", "well-test", "theis", "digital-twin", "uncertainty"]
+category = "Reservoir"
+license = "MIT"
+homepage = "https://github.com/ValeriaTodaro/genES-MDA"
