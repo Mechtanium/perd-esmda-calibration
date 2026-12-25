@@ -11,7 +11,9 @@ import math
 import threading
 from typing import Any, AsyncIterator, Iterator
 
-from perd_worker import WorkflowStreamInput, WorkflowStreamOutput, workflow
+from perd_worker import WorkflowData, WorkflowStreamInput, WorkflowStreamOutput, workflow
+
+from user_files import table_of
 
 
 async def _from_thread(items: Iterator[Any]) -> AsyncIterator[Any]:
@@ -152,6 +154,7 @@ async def calibrate(
     storativity_max: float = 1e-5,
     holdout_fraction: float = 0.5,
     seed: int = 0,
+    data: WorkflowData = None,
 ) -> WorkflowStreamOutput[str, int, float, float, float, float, float, str]:
     """Calibrate transmissivity and storativity to a pumping test with ES-MDA and score the forecast of the later drawdowns.
 
@@ -162,7 +165,10 @@ async def calibrate(
     - ``("iteration", iteration, RMSE of the entering ensemble mean (m), mean T, mean S, inflation coefficient, 0, "")``
     - ``("score", rank, T, S, calibration RMSE (m), held-out RMSE (m), coverage of the 10 to 90 % band, method)``
     - ``("time", time (s), observed (m), ES-MDA (m), P10 (m), P90 (m), Cooper-Jacob (m), split)``
+
+    ``data`` is a file with the same columns from PERD's file manager and takes the place of ``table``.
     """
+    table = await asyncio.to_thread(table_of, table, data)
     import esmda
 
     esmda.check_well(pumping_rate, radius)
@@ -211,11 +217,15 @@ async def seeds(
     holdout_fraction: float = 0.5,
     first_seed: int = 0,
     seed_count: int = 5,
+    data: WorkflowData = None,
 ) -> WorkflowStreamOutput[str, int, float, float, float, float, float]:
     """Repeat the calibration of ``calibrate`` over several seeds, to show the spread that comes from the random ensemble.
 
     The other settings keep the defaults of the original example. The answers are ``(method, seed, T, S, calibration RMSE, held-out RMSE, coverage)``, one row per seed for ES-MDA and then one row for each deterministic benchmark with seed -1.
+
+    ``data`` is a file with the same columns from PERD's file manager and takes the place of ``table``.
     """
+    table = await asyncio.to_thread(table_of, table, data)
     import esmda
 
     esmda.check_well(pumping_rate, radius)

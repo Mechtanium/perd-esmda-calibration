@@ -6,6 +6,7 @@ The Calibration tab runs ``calibrate`` and compares ES-MDA with the Cooper-Jacob
 import perdlit as pl
 
 import esmda
+from user_files import read_once
 from workflow import calibrate, seeds, track
 
 
@@ -24,20 +25,16 @@ def run_line(run: pl.Run, idle: str) -> None:
 
 
 # --------------------------------------------------------------------- sidebar
-table, test, problem = "", None, None
+table, data, test, problem = "", None, None, None
 with pl.sidebar:
     pl.header("Pumping test")
-    source = pl.radio("Observations", ["Bundled example", "Upload CSV"], key="source")
-    if source == "Upload CSV":
-        uploaded = pl.file_uploader(
-            "Drawdowns", type=["csv"], key="upload", help="Columns time_s (seconds since the start of pumping) and drawdown_m (metres)."
+    source = pl.radio("Observations", ["Bundled example", "My file"], key="source")
+    if source == "My file":
+        data = pl.get_data(
+            "Drawdowns", type="json", key="data", help="A list of records with the fields time_s (seconds since the start of pumping) and drawdown_m (metres). tools/to_json.py in the workflow's repository makes one from a CSV file."
         )
-        if uploaded is not None:
-            table = uploaded.read().decode("utf-8", errors="replace")
-            try:
-                test = esmda.read_test(table)
-            except ValueError as error:
-                problem = str(error)
+        if data is not None:
+            test, problem = read_once(pl.session_state, data, esmda.read_test)
     else:
         noise_mm = pl.number_input(
             "Added noise (mm)", 0.0, 100.0, 0.0, 1.0, key="noise_mm", help="Gaussian noise added to the bundled drawdowns. The original example uses none."
@@ -69,7 +66,7 @@ with pl.sidebar:
 pumping_rate = rate_ls / 1000.0
 error_sd = error_mm / 1000.0
 holdout_fraction = holdout_pct / 100.0
-common = {"table": table, "pumping_rate": pumping_rate, "radius": radius, "ensemble_size": ensemble_size, "iterations": iterations, "error_sd": error_sd}
+common = {**({"table": table} if data is None else {"data": data}), "pumping_rate": pumping_rate, "radius": radius, "ensemble_size": ensemble_size, "iterations": iterations, "error_sd": error_sd}
 
 # ------------------------------------------------------------------------ page
 pl.title("ES-MDA calibration of a pumping test")
@@ -80,7 +77,7 @@ pl.markdown(
 if problem:
     pl.markdown(f"**The file cannot be used.** {problem}")
 elif test is None:
-    pl.caption("Upload a CSV file in the sidebar to begin.")
+    pl.caption("Choose a file with Drawdowns in the sidebar to begin.")
 
 calibration_tab, seeds_tab, live_tab, data_tab = pl.tabs(["Calibration", "Seeds", "Live tracking", "Data"], key="tabs")
 
@@ -181,7 +178,7 @@ with live_tab:
         "Stream the observations",
         callable=track,
         args=[rows],
-        kwargs={k: v for k, v in common.items() if k != "table"} | {"horizon_s": horizon_min * 60.0, "seed": seed},
+        kwargs={k: v for k, v in common.items() if k not in ("table", "data")} | {"horizon_s": horizon_min * 60.0, "seed": seed},
         key="track",
         disabled=test is None,
     )
@@ -213,5 +210,5 @@ with data_tab:
             height=240,
             key="data_chart",
         )
-    if source != "Upload CSV":
+    if source != "My file":
         pl.caption("The bundled drawdowns are the synthetic well function example of genES-MDA by Valeria Todaro, under the MIT licence.")

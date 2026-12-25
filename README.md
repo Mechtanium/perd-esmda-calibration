@@ -47,6 +47,10 @@ The defaults follow the original example, with 30 members, 4 iterations, a geome
 
 Tables are CSV text with the columns `time_s` (seconds since the start of pumping) and `drawdown_m` (metres). An empty table stands for the bundled example. The method itself lives in `esmda.py` and imports without PERD.
 
+## A file of your own
+
+On the page, choose **My file** and press **Drawdowns**. The button offers the JSON files of PERD's file manager, and the operations read the chosen one themselves. A file is a list of records with the names of the columns above, such as `[{"time_s": 60, "drawdown_m": 0.021}, ...]`. `python tools/to_json.py table.csv` turns a CSV file into one. In a call from Python, pass a connected file as `data`, or CSV text as `table`.
+
 ## Results
 
 The bundled example holds the drawdown every minute for two hours at 15 m from a well that pumps 0.5 L/s, computed with $T$ = 8e-4 m²/s and $S$ = 2e-6 and rounded to four digits.
